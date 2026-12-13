@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Gallery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-black text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function GalleryApp() {
+            const [files, setFiles] = useState(() => {
+                const saved = localStorage.getItem('my-gallery-files');
+                return saved ? JSON.parse(saved) : [
+                    { id: 1, name: 'Sample Photo', type: 'image', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500', date: '2026-12-01' }
+                ];
+            });
+
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedFile, setSelectedFile] = useState(null);
+
+            useEffect(() => {
+                localStorage.setItem('my-gallery-files', JSON.stringify(files));
+            }, [files]);
+
+            const handleAddFile = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const newFile = {
+                            id: Date.now(),
+                            name: file.name,
+                            type: file.type.startsWith('image') ? 'image' : 'doc',
+                            url: reader.result,
+                            date: new Date().toISOString().split('T')[0]
+                        };
+                        setFiles(prev => [newFile, ...prev]);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const filteredFiles = files.filter(f => f.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+            return (
+                <div className="min-h-screen bg-black text-white p-4">
+                    <h1 className="text-2xl font-bold mb-4">Photos</h1>
+                    
+                    <input
+                        type="text"
+                        placeholder="Search..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full p-2.5 rounded-xl bg-gray-900 border border-gray-800 mb-6 text-white"
+                    />
+
+                    <div className="mb-6">
+                        <label className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-xl cursor-pointer">
+                            + Add File
+                            <input type="file" onChange={handleAddFile} className="hidden" />
+                        </label>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1">
+                        {filteredFiles.map((file) => (
+                            <div
+                                key={file.id}
+                                onClick={() => setSelectedFile(file)}
+                                className="aspect-square relative overflow-hidden bg-gray-800 cursor-pointer group"
+                            >
+                                {file.type === 'image' ? (
+                                    <img src={file.url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center bg-gray-700 text-xs text-center p-2 truncate">{file.name}</div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    {selectedFile && (
+                        <div className="fixed inset-0 bg-black/90 flex flex-col justify-between p-4 z-50">
+                            <button onClick={() => setSelectedFile(null)} className="text-white text-lg self-start">Close</button>
+                            <div className="flex-1 flex items-center justify-center">
+                                {selectedFile.type === 'image' ? (
+                                    <img src={selectedFile.url} alt={selectedFile.name} className="max-h-[70vh] rounded-lg" />
+                                ) : (
+                                    <p className="text-white">{selectedFile.name}</p>
+                                )}
+                            </div>
+                            <p className="text-center text-gray-400">{selectedFile.name} — {selectedFile.date}</p>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<GalleryApp />);
+    </script>
+</body>
+</html>
